@@ -56,6 +56,8 @@ Signing keys on Android live in StrongBox or nowhere. On a phone without it, and
 - `system` — the operating system's own protected store, bound to this user on this device.
 - `software` — a key file under the app's data directory.
 
+On Windows and Linux a name is shared by every app of the same user that uses this plugin, so start it with your app's identifier there, like `com.example.notes.diary`.
+
 A sealed string is `<scheme>:<base64url-without-padding>` — one opaque string, safe to store or send anywhere, readable only by `open` on the device that sealed it.
 
 ## API
@@ -100,8 +102,8 @@ const { plaintext } = await open("diary", sealed);
 
 // Removes the sealing key, so nothing sealed with it opens again. On a phone
 // the signing key of the same name goes too. Resolves to false if there was
-// no sealing key. On Windows without a TPM there is no key of its own to
-// remove, so delete the sealed string as well.
+// no sealing key. A "dpapi:" string from Windows has no key of its own and
+// still opens afterwards, so delete the sealed string as well.
 await remove("diary");
 ```
 
