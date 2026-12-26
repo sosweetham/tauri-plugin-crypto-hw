@@ -5,7 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
  * @param identifier - The identifier of the keypair to generate
  * @returns A message indicating the result of the operation
  * @description
- * Generates a new keypair with the given identifier. If a keypair with the same identifier already exists, operation will fail, promise will reject but a message string will be returned in all cases.
+ * Generates a new P-256 keypair with the given identifier. If there is already one, it is kept and the promise resolves to "Key already exists". The promise rejects if the device cannot hold the key in a security chip, which on Android means it has no StrongBox, and always on a desktop.
  * @example
  * ```ts
  * import { generate } from '@sosweetham/tauri-plugin-crypto-hw-api'
@@ -45,14 +45,14 @@ export async function exists(identifier: string): Promise<boolean> {
 /**
  * @author SoSweetHam <sosweetham@gmail.com>
  * @param identifier - The identifier of the public key to retrieve
- * @returns A string representing the public key in multibase hex format
+ * @returns The public key, as "0x" followed by hex
  * @description
- * Retrieves a string based multibase hex representation of the public key associated with the given identifier. If the keypair does not exist, the promise will reject.
+ * Retrieves the public key associated with the given identifier. iOS answers with the bare 65 byte point, which starts with 0x04, and Android with the 91 byte SubjectPublicKeyInfo around the same point, which starts with 0x3059. If the keypair does not exist, the promise will reject.
  * @example
  * ```ts
  * import { getPublicKey } from '@sosweetham/tauri-plugin-crypto-hw-api'
  * const publicKey = await getPublicKey('my-keypair-id');
- * console.log(publicKey); // "0x1234567890abcdef..."
+ * console.log(publicKey); // "0x04a1b2..." on iOS, "0x3059..." on Android
  * ```
  */
 export async function getPublicKey(identifier: string): Promise<string> {
@@ -68,16 +68,16 @@ export async function getPublicKey(identifier: string): Promise<string> {
 
 /**
  * @author SoSweetHam <sosweetham@gmail.com>
- * @param identifier - The identifier of the private key to retrieve
+ * @param identifier - The identifier of the keypair to sign with
  * @param payload - The `message` to sign
- * @return A base58btc format string based signature of the payload using the private key associated with the given identifier
+ * @returns The signature: a DER encoded ECDSA signature, in base58btc with its multibase prefix "z"
  * @description
- * Signs the given payload with the private key associated with the given identifier. The signature is returned as a base58btc format string. If the keypair does not exist, the promise will reject.
+ * Signs the UTF-8 bytes of the given payload with ECDSA over SHA-256, using the private key associated with the given identifier. If the keypair does not exist, the promise will reject.
  * @example
  * ```ts
  * import { signPayload } from '@sosweetham/tauri-plugin-crypto-hw-api'
  * const signature = await signPayload('my-keypair-id', 'Hello, world!');
- * console.log(signature, payload); // "zQ1234567890abcdef..."
+ * console.log(signature); // "zAN1rKq..."
  * ```
  */
 export async function signPayload(
@@ -99,11 +99,11 @@ export async function signPayload(
  * @param signature - The base58btc format string signature to verify
  * @returns A boolean indicating whether the signature is valid
  * @description
- * Verifies the given signature against the payload using the public key associated with the given identifier. The signature is expected to be in base58btc format. If the keypair does not exist, the promise will reject.
+ * Verifies the given signature against the payload using the public key associated with the given identifier. If the keypair does not exist, or the signature is not base58btc text starting with "z", the promise will reject.
  * @example
  * ```ts
  * import { verifySignature } from '@sosweetham/tauri-plugin-crypto-hw-api'
- * const isValid = await verifySignature('my-keypair-id', 'Hello, world!', 'zQ1234567890abcdef...');
+ * const isValid = await verifySignature('my-keypair-id', 'Hello, world!', 'zAN1rKq...');
  * console.log(isValid); // true or false
  * ```
  */
@@ -193,7 +193,7 @@ export async function open(
  * @param identifier - The name the secret was sealed under
  * @returns Whether there was a sealing key to remove
  * @description
- * Removes the sealing key kept under this identifier, so anything sealed with it can no longer be opened. Removing a name nothing is kept under succeeds and resolves to false.
+ * Removes the sealing key kept under this identifier, so anything sealed with it can no longer be opened. On iOS and Android the signing key `generate` made under the same identifier is removed too, though the answer is only about the sealing key. Removing a name nothing is kept under succeeds and resolves to false.
  * @example
  * ```ts
  * import { remove } from '@sosweetham/tauri-plugin-crypto-hw-api'
