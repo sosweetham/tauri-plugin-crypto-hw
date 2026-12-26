@@ -429,11 +429,14 @@ class CryptoPlugin: Plugin {
             invoke.reject("Invalid identifier provided")
             return
         }
+        // The signing key `generate` made under the same identifier goes too, but the answer
+        // is about the secret alone: a caller reads it as "a secret was removed". Both are
+        // tried before either refusal is reported, so one does not leave the other behind.
+        let secret = Result { try deleteKey(tag: sealTag) }
+        let signing = Result { try deleteKey(tag: signingTag) }
         do {
-            let deleted = try deleteKey(tag: sealTag)
-            // The signing key `generate` made under the same identifier goes too, but the
-            // answer is about the secret alone: a caller reads it as "a secret was removed".
-            _ = try deleteKey(tag: signingTag)
+            let deleted = try secret.get()
+            _ = try signing.get()
             invoke.resolve(["deleted": deleted])
         } catch {
             invoke.reject("That secret could not be removed. Try again.")

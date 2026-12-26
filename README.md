@@ -1,6 +1,6 @@
 # Tauri Plugin crypto-hw
 
-A [Tauri 2](https://v2.tauri.app) plugin for keys an app can use but never read. On a phone it makes a signing key in the security chip (the Secure Enclave on iOS, StrongBox on Android) and signs text with it. On every platform `seal` turns a piece of text into one opaque string that only the same device can read back, and `open` reads it.
+A [Tauri 2](https://v2.tauri.app) plugin for keys an app can use but never read. On a phone it makes a signing key in the security chip (the Secure Enclave on iOS, StrongBox on Android) and signs text with it. On every platform `seal` turns a piece of text into one opaque string for this device alone, and `open` reads it back. How strong that is depends on [what holds the key](#platforms).
 
 **Documentation: https://www.kodski.com/docs/crypto-hw**
 
@@ -54,11 +54,11 @@ Signing keys on Android live in StrongBox or nowhere. On a phone without it, and
 
 - `hardware` — a key that never leaves a secure element, TPM, StrongBox or Secure Enclave.
 - `system` — the operating system's own protected store, bound to this user on this device.
-- `software` — a key file under the app's data directory.
+- `software` — a key file under the app's data directory. Somebody who copies that file and the sealed string can open it elsewhere.
 
-On Windows and Linux a name is shared by every app of the same user that uses this plugin, so start it with your app's identifier there, like `com.example.notes.diary`.
+On Windows, and in a Linux keyring, a name is shared by every app of the same user that uses this plugin, so start it with your app's identifier there, like `com.example.notes.diary`.
 
-A sealed string is `<scheme>:<base64url-without-padding>` — one opaque string, safe to store or send anywhere, readable only by `open` on the device that sealed it.
+A sealed string is `<scheme>:<base64url-without-padding>` — one opaque string, safe to store as long as its key is, and readable by `open` on the device that sealed it.
 
 ## API
 

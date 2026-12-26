@@ -102,8 +102,9 @@ export async function signPayload(
  * Verifies the given signature against the payload using the public key associated with the given identifier. If the keypair does not exist, or the signature is not base58btc text starting with "z", the promise will reject.
  * @example
  * ```ts
- * import { verifySignature } from '@sosweetham/tauri-plugin-crypto-hw-api'
- * const isValid = await verifySignature('my-keypair-id', 'Hello, world!', 'zAN1rKq...');
+ * import { signPayload, verifySignature } from '@sosweetham/tauri-plugin-crypto-hw-api'
+ * const signature = await signPayload('my-keypair-id', 'Hello, world!');
+ * const isValid = await verifySignature('my-keypair-id', 'Hello, world!', signature);
  * console.log(isValid); // true or false
  * ```
  */
