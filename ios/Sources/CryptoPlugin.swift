@@ -215,14 +215,22 @@ class CryptoPlugin: Plugin {
         return try getPrivateKeyReference(tag: tag)
     }
 
-    private func deleteKey(tag: Data) -> Bool {
+    /// Whether there was a key to delete. A keychain that refuses is an error, never "there was none".
+    private func deleteKey(tag: Data) throws -> Bool {
         let query: [String: Any] = [
             kSecClass as String: kSecClassKey,
             kSecAttrApplicationTag as String: tag,
             kSecAttrKeyType as String: kSecAttrKeyTypeEC
         ]
 
-        return SecItemDelete(query as CFDictionary) == errSecSuccess
+        switch SecItemDelete(query as CFDictionary) {
+        case errSecSuccess:
+            return true
+        case errSecItemNotFound:
+            return false
+        default:
+            throw CryptoPluginError.unknown
+        }
     }
 
     private func _seal(tag: Data, plaintext: Data) throws -> String {
@@ -421,11 +429,15 @@ class CryptoPlugin: Plugin {
             invoke.reject("Invalid identifier provided")
             return
         }
-        let hadSealingKey = deleteKey(tag: sealTag)
-        let hadSigningKey = deleteKey(tag: signingTag)
-        invoke.resolve([
-            "deleted": hadSealingKey || hadSigningKey
-        ])
+        do {
+            let deleted = try deleteKey(tag: sealTag)
+            // The signing key `generate` made under the same identifier goes too, but the
+            // answer is about the secret alone: a caller reads it as "a secret was removed".
+            _ = try deleteKey(tag: signingTag)
+            invoke.resolve(["deleted": deleted])
+        } catch {
+            invoke.reject("That secret could not be removed. Try again.")
+        }
     }
 }
 
