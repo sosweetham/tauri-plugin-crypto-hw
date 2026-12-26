@@ -13,17 +13,17 @@ jobs:
         steps:
             - uses: actions/checkout@v4
 
+            # Reads the version from package.json's packageManager field. The newest
+            # pnpm refuses a lockfile this old over its unapproved build scripts.
+            - uses: pnpm/action-setup@v4
+
             - name: Setup Node.js
               uses: actions/setup-node@v4
               with:
                   node-version: 22.x
 
             - name: Install Dependencies
-              run: |
-                  echo "installing pnpm"
-                  npm install -g pnpm
-                  echo "installing deps for packages"
-                  pnpm i
+              run: pnpm install --frozen-lockfile
 
             - name: Check Format
               run: pnpm check-format-all
