@@ -1,58 +1,84 @@
 <script>
 import { open, remove, seal } from "@sosweetham/tauri-plugin-crypto-hw-api";
 
-let identifier = $state("default");
-let plaintext = $state("");
+const HELD_BY = {
+	hardware: "Held by a security chip",
+	system: "Held by the system",
+	software: "Held in a file",
+};
+
+let name = $state("diary");
+let text = $state("The spare key is under the blue pot");
+// An app would write this to its own storage. It is not secret.
 let sealed = $state("");
 let opened = $state("");
 let backing = $state("");
-let status = $state("");
+let problem = $state("");
 
-async function _seal() {
+async function run(task) {
+	problem = "";
+	opened = "";
 	try {
-		const result = await seal(identifier, plaintext);
-		sealed = result.sealed;
-		backing = result.backing;
-		status = "";
+		await task();
 	} catch (error) {
-		status = `${error}`;
+		problem = `${error}`;
 	}
 }
 
-async function _open() {
-	try {
-		const result = await open(identifier, sealed);
-		opened = result.plaintext;
-		backing = result.backing;
-		status = "";
-	} catch (error) {
-		status = `${error}`;
-	}
-}
+const sealIt = () =>
+	run(async () => {
+		({ sealed, backing } = await seal(name, text));
+	});
 
-async function _remove() {
-	try {
-		status = (await remove(identifier))
-			? "Removed."
-			: "There was nothing kept under that name.";
-	} catch (error) {
-		status = `${error}`;
-	}
-}
+const openIt = () =>
+	run(async () => {
+		const answer = await open(name, sealed);
+		opened = answer.plaintext;
+		backing = answer.backing;
+	});
+
+const forget = () =>
+	run(async () => {
+		const removed = await remove(name);
+		if (!removed) problem = "Nothing was kept under that name.";
+		backing = "";
+	});
 </script>
 
-<div>
-    <div class="column">
-        <input placeholder="Name to keep it under..." bind:value={identifier} />
-        <input placeholder="Something to keep..." bind:value={plaintext} />
-    </div>
+<section>
+  <h2>Secret</h2>
+  <label>
+    <span class="label">Name</span>
+    <input autocapitalize="off" bind:value={name} />
+  </label>
+  <label>
+    <span class="label">Text</span>
+    <input bind:value={text} />
+  </label>
+  <button onclick={sealIt}>Seal</button>
+</section>
+
+{#if sealed}
+  <section>
+    <header>
+      <h2>Sealed</h2>
+      {#if backing}
+        <span class="pill" class:good={backing === "hardware"}>
+          {HELD_BY[backing]}
+        </span>
+      {/if}
+    </header>
+    <p class="code">{sealed}</p>
     <div class="row">
-        <button onclick={_seal}>Seal</button>
-        <button onclick={_open}>Open</button>
-        <button onclick={_remove}>Remove</button>
+      <button onclick={openIt}>Open</button>
+      <button class="quiet" onclick={forget}>Delete the key</button>
     </div>
-    <p class="long-text">{sealed}</p>
-    <p class="long-text">{opened}</p>
-    <p>{backing}</p>
-    <p>{status}</p>
-</div>
+    {#if opened}
+      <p class="answer good">{opened}</p>
+    {/if}
+  </section>
+{/if}
+
+{#if problem}
+  <p class="problem" role="alert">{problem}</p>
+{/if}
