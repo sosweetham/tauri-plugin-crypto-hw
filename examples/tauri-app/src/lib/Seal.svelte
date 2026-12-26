@@ -11,13 +11,14 @@ let name = $state("diary");
 let text = $state("The spare key is under the blue pot");
 // An app would write this to its own storage. It is not secret.
 let sealed = $state("");
-let opened = $state("");
+// null until something was opened: an empty text can be sealed too.
+let opened = $state(null);
 let backing = $state("");
 let problem = $state("");
 
 async function run(task) {
 	problem = "";
-	opened = "";
+	opened = null;
 	try {
 		await task();
 	} catch (error) {
@@ -53,7 +54,13 @@ const forget = () =>
   </label>
   <label>
     <span class="label">Text</span>
-    <input bind:value={text} />
+    <input
+      autocapitalize="off"
+      autocomplete="off"
+      autocorrect="off"
+      spellcheck="false"
+      bind:value={text}
+    />
   </label>
   <button onclick={sealIt}>Seal</button>
 </section>
@@ -73,7 +80,7 @@ const forget = () =>
       <button onclick={openIt}>Open</button>
       <button class="quiet" onclick={forget}>Delete the key</button>
     </div>
-    {#if opened}
+    {#if opened !== null}
       <p class="answer good">{opened}</p>
     {/if}
   </section>

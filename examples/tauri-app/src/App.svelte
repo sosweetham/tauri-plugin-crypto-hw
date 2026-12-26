@@ -17,9 +17,7 @@ let view = $state("sign");
     </button>
   </nav>
 
-  {#if view === "sign"}
-    <Sign />
-  {:else}
-    <Seal />
-  {/if}
+  <!-- both stay, so that switching keeps what is on them -->
+  <div hidden={view !== "sign"}><Sign /></div>
+  <div hidden={view !== "seal"}><Seal /></div>
 </main>

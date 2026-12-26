@@ -16,15 +16,19 @@ let message = $state("Ham books the 9:40 ferry, 2 seats");
 let signature = $state("");
 let valid = $state(null);
 let problem = $state("");
+// One call at a time, so an answer never arrives for a key or a message that has changed.
+let busy = $state(false);
 
 // Every call rejects with a sentence that says what went wrong.
 async function run(task) {
 	problem = "";
+	busy = true;
 	try {
 		await task();
 	} catch (error) {
 		problem = `${error}`;
 	}
+	busy = false;
 }
 
 onMount(() =>
@@ -69,10 +73,10 @@ const verify = () =>
   {#if publicKey}
     <p class="label">Public key</p>
     <p class="code">{publicKey}</p>
-    <button class="quiet" onclick={deleteKey}>Delete the key</button>
+    <button class="quiet" disabled={busy} onclick={deleteKey}>Delete the key</button>
   {:else}
     <p>The private half is made in the phone's security chip and stays there.</p>
-    <button onclick={makeKey}>Make a key</button>
+    <button disabled={busy} onclick={makeKey}>Make a key</button>
   {/if}
 </section>
 
@@ -83,10 +87,10 @@ const verify = () =>
 {#if publicKey}
   <section>
     <h2>Message</h2>
-    <input aria-label="Message" bind:value={message} oninput={() => (valid = null)} />
+    <input aria-label="Message" disabled={busy} bind:value={message} oninput={() => (valid = null)} />
     <div class="row">
-      <button onclick={sign}>Sign</button>
-      <button class="quiet" disabled={!signature} onclick={verify}>Verify</button>
+      <button disabled={busy} onclick={sign}>Sign</button>
+      <button class="quiet" disabled={busy || !signature} onclick={verify}>Verify</button>
     </div>
     {#if signature}
       <p class="label">Signature</p>
